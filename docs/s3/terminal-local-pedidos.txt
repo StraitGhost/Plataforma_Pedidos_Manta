@@ -1,0 +1,14 @@
+﻿===== TERMINAL PEDIDOS (local) =====
+
+servicio de pedidos escuchando en el puerto: 3000 inventario: http://localhost:3001 timeout: 500ms
+[idempotencia] clave roldan-001 repetida: se devuelve el pedido b2012e0b-9abc-4e0c-b8e0-a6d18dad2ef0
+
+===== TERMINAL PEDIDOS stderr =====
+[pedidos] intento 1 de Reservar : DEADLINE_EXCEEDED; reintento en 137 ms
+[pedidos] intento 2 de Reservar : DEADLINE_EXCEEDED; reintento en 250 ms
+[pedidos] clave=roldan-001 DEADLINE_EXCEEDED: Deadline exceeded after 1.006s,metadata filters: 0.001s,remote_addr=127.0.0.1:50051
+[pedidos] clave=roldan-001 ALREADY_EXISTS: clave roldan-001 ya usada con otros datos (sku=ROLDAN-USB, cantidad=5)
+[idempotencia] clave roldan-001 con otros datos: sku=ROLDAN-USB cantidad=7
+[idempotencia] clave roldan-002 todavia en proceso: 409
+[pedidos] intento 1 de Reservar : DEADLINE_EXCEEDED; reintento en 174 ms
+[pedidos] intento 2 de Reservar : DEADLINE_EXCEEDED; reintento en 262 ms

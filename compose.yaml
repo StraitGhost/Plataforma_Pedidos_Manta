@@ -1,22 +1,30 @@
 services:
   inventario:
     build: ./inventario
+    environment:
+      PORT: "3001"
+      GRPC_PORT: "50051"
+      RETARDO_MS: "500"
     ports:
       - "3001:3001"
       - "50051:50051"
     healthcheck:
-      test: ["CMD", "wget","-q0-","http://localhost:3001/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:3001/health"]
       interval: 10s
       timeout: 3s
       retries: 3
   pedidos:
     build: ./pedidos
     environment:
-      INVENTARIO_URL: "http://inventario:3001"
+      PORT: "3000"
+      INVENTARIO_GRPC: "inventario:50051"
+      TIMEOUT_MS: "1000"
     ports:
       - "3000:3000"
+    depends_on:
+      - inventario
     healthcheck:
-      test: ["CMD", "wget","-q0-","http://localhost:3000/health"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
       interval: 10s
       timeout: 3s
-      retries: 3  
+      retries: 3

@@ -5,7 +5,7 @@ import path from "node:path";
 import { contarPrimos } from "./calculo";
 import { medirLatencia, resumenMetricas } from "./metricas";
 import { contarPrimosEnPool, estadoPool } from "./pool";
-import {llamar, aHttp} from "./inventario-grcp";
+import { llamarConReintentos, aHttp } from "./inventario-grcp";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const INVENTARIO_URL = process.env.INVENTARIO_URL ?? "http://localhost:3001";
@@ -17,9 +17,18 @@ interface Pedido {
   sku: string;
   cantidad: number;
   creadoEn: string;
+  clave: string;
+}
+
+interface PedidoIdempotente {
+  pedido: Pedido;
+  sku: string;
+  cantidad: number;
 }
 
 const pedidos: Pedido[] = [];
+const pedidosPorClave = new Map<string, PedidoIdempotente>();
+const clavesEnProceso = new Set<string>();
 const app = express();
 
 app.use(express.json());
@@ -59,20 +68,64 @@ app.post("/pedidos", async (req: Request, res: Response) => {
     res.status(400).json({ error: "tipos de datos incorrectos o cantidad negativa" });
     return;
   }
-  const inicio = performance.now(); // para tomar el tiempo de inicio
-  // nueva llamada por gpc
-  try{
-    await llamar<{sku:string;reservado:number;restante:number}>("Reservar", {sku, cantidad});
-    const pedido: Pedido = { id: randomUUID(), sku, cantidad, creadoEn: new Date().toISOString() };
-    pedidos.push(pedido);
-    res.status(201).json(pedido);
-  } catch(error){
-      const duracionMS = Math.round(performance.now() - inicio);
-      const {status, cuerpo} = aHttp(error);
-      console.error("[pedidos]"+ cuerpo.error + ":"+ cuerpo.motivo);
-      res.status(status).json({...cuerpo,duracionMS});
-    }
 
+  // La clave viene del cliente. Si no llega (o llega vacía), se genera una.
+  const encabezado = req.header("Idempotency-Key");
+  const clave = typeof encabezado === "string" && encabezado.trim() !== ""
+    ? encabezado.trim()
+    : randomUUID();
+
+  const inicio = performance.now(); // para tomar el tiempo de inicio
+
+  // Misma clave + mismos datos: se devuelve el pedido original sin tocar Inventario.
+  const previo = pedidosPorClave.get(clave);
+  if (previo) {
+    if (previo.sku === sku && previo.cantidad === cantidad) {
+      console.log("[idempotencia] clave " + clave + " repetida: se devuelve el pedido " + previo.pedido.id);
+      res.status(201).set("Idempotent-Replayed", "true").json(previo.pedido);
+      return;
+    }
+    console.warn("[idempotencia] clave " + clave + " con otros datos: sku=" + sku + " cantidad=" + cantidad);
+    res.status(422).json({
+      error: "IDEMPOTENCY_CONFLICT",
+      motivo: "la clave ya fue usada con sku=" + previo.sku + " y cantidad=" + previo.cantidad,
+      clave,
+    });
+    return;
+  }
+
+  // Doble clic: la clave ya está siendo procesada por otra petición.
+  if (clavesEnProceso.has(clave)) {
+    console.warn("[idempotencia] clave " + clave + " todavia en proceso: 409");
+    res.status(409).json({
+      error: "IDEMPOTENCY_IN_PROGRESS",
+      motivo: "ya hay un pedido en proceso con esta clave; espere la respuesta original",
+      clave,
+    });
+    return;
+  }
+
+  clavesEnProceso.add(clave);
+  try {
+    const id = randomUUID();
+
+    // La misma clave viaja hasta Inventario: si este ya reservó y Pedidos
+    // perdió la respuesta, el reintento recupera la reserva original.
+    await llamarConReintentos<{sku:string;reservado:number;restante:number}>("Reservar", {sku, cantidad, clave});
+
+    const pedido: Pedido = { id, sku, cantidad, creadoEn: new Date().toISOString(), clave };
+
+    pedidos.push(pedido);
+    pedidosPorClave.set(clave, { pedido, sku, cantidad });
+    res.status(201).json(pedido);
+  } catch (error) {
+    const duracionMS = Math.round(performance.now() - inicio);
+    const {status, cuerpo} = aHttp(error);
+    console.error("[pedidos] clave=" + clave + " " + cuerpo.error + ": " + cuerpo.motivo);
+    res.status(status).json({...cuerpo, clave, duracionMS});
+  } finally {
+    clavesEnProceso.delete(clave);
+  }
 });
 /*
   try {

@@ -1,0 +1,18 @@
+﻿===== TERMINAL INVENTARIO (local) =====
+
+servicios de inventario escuchando en el puerto: 3001 retraso: 500ms
+GRPC de inventario escuchando en el puerto:50051
+[caos] esta reserva tarda 3 s
+[caos] esta reserva tarda 3 s
+[caos] esta reserva tarda 3 s
+[inventario] reservadas 5 de ROLDAN-USB: quedan 20 (clave roldan-001)
+[idempotencia] clave roldan-001 repetida con los mismos datos: se devuelve la reserva original
+[caos] esta reserva tarda 3 s
+[idempotencia] clave roldan-001 termino: se devuelve la reserva del primer intento
+[idempotencia] clave roldan-001 termino: se devuelve la reserva del primer intento
+[inventario] reservadas 1 de ROLDAN-USB: quedan 19 (clave roldan-002)
+[idempotencia] clave roldan-002 termino: se devuelve la reserva del primer intento
+[idempotencia] clave roldan-002 termino: se devuelve la reserva del primer intento
+
+===== TERMINAL INVENTARIO stderr =====
+[idempotencia] ALREADY_EXISTS clave roldan-001 ya usada con otros datos (sku=ROLDAN-USB, cantidad=5)

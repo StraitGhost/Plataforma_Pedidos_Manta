@@ -1,5 +1,6 @@
 import express,{Request, Response} from "express";
 import { iniciarGrpc } from "./grpc"; // se importa el servidor grpc
+import { caos } from "./grpc";
 
 const PORT = Number(process.env.PORT??3001);
 
@@ -8,6 +9,7 @@ const stock = new Map<string,number>([
     ["Laptop-14", 5],
     ["MOUSE-USB", 40],
     ["LOORZ-USB", 25],
+    ["ROLDAN-USB", 25],
     ["Teclado-ES", 12],
     ["Monitor-24", 0]
 ]);
@@ -18,6 +20,12 @@ app.use(express.json());
 
 app.get("/health",(_req: Request, res: Response) =>{
     res.json({status: "ok", servicio: "inventario"});
+});
+
+app.post("/caos",(req: Request, res: Response)=>{
+
+    caos.lentas=Number(req.query.lentas ?? 1);
+    res.json({lentas : caos.lentas})
 });
 
 app.get("/stock/:sku", async (req: Request <{sku: string}>, res: Response) =>{

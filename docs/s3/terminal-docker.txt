@@ -1,0 +1,52 @@
+﻿=== stock inicial ===
+{"sku":"ROLDAN-USB","disponible":25}
+
+=== pedido normal (calienta la conexion) ===
+clave=roldan-docker-normal cantidad=2
+HTTP 201
+Idempotent-Replayed: (ausente)
+{"id":"389d5cb2-24c6-463a-9348-b9fd6bf528f2","sku":"ROLDAN-USB","cantidad":2,"creadoEn":"2026-12-04T19:05:34.910Z","clave":"roldan-docker-normal"}
+
+=== stock tras pedido normal ===
+{"sku":"ROLDAN-USB","disponible":23}
+=== pedido con clave nueva durante inventario congelado ===
+clave=roldan-docker-001 cantidad=3
+HTTP 504
+Idempotent-Replayed: (ausente)
+{"error":"DEADLINE_EXCEEDED","motivo":"Deadline exceeded after 1.000s,name resolution: 0.001s,remote_addr=172.18.0.2:50051","clave":"roldan-docker-001","duracionMS":3362}
+
+=== reenvio con la misma clave tras descongelar ===
+clave=roldan-docker-001 cantidad=3
+HTTP 201
+Idempotent-Replayed: (ausente)
+{"id":"cd56e2ff-e4d6-437a-8a51-d45e2076610f","sku":"ROLDAN-USB","cantidad":3,"creadoEn":"2026-12-04T19:05:50.563Z","clave":"roldan-docker-001"}
+
+=== stock final ===
+{"sku":"ROLDAN-USB","disponible":20}
+
+=== pedidos del SKU ===
+[{"id":"389d5cb2-24c6-463a-9348-b9fd6bf528f2","sku":"ROLDAN-USB","cantidad":2,"creadoEn":"2026-12-04T19:05:34.910Z","clave":"roldan-docker-normal"},{"id":"cd56e2ff-e4d6-437a-8a51-d45e2076610f","sku":"ROLDAN-USB","cantidad":3,"creadoEn":"2026-12-04T19:05:50.563Z","clave":"roldan-docker-001"}]
+
+=== docker compose logs inventario ===
+inventario-1  | servicios de inventario escuchando en el puerto: 3001 retraso: 500ms
+inventario-1  | GRPC de inventario escuchando en el puerto:50051
+inventario-1  | [inventario] reservadas 2 de ROLDAN-USB: quedan 23 (clave roldan-docker-normal)
+inventario-1  | [inventario] reservadas 3 de ROLDAN-USB: quedan 20 (clave roldan-docker-001)
+inventario-1  | [idempotencia] clave roldan-docker-001 termino: se devuelve la reserva del primer intento
+inventario-1  | [idempotencia] clave roldan-docker-001 termino: se devuelve la reserva del primer intento
+inventario-1  | [idempotencia] clave roldan-docker-001 repetida con los mismos datos: se devuelve la reserva original
+
+===== docker compose logs pedidos =====
+pedidos-1  | servicio de pedidos escuchando en el puerto: 3000 inventario: http://localhost:3001 timeout: 1000ms
+pedidos-1  | [pedidos] intento 1 de Reservar : DEADLINE_EXCEEDED; reintento en 107 ms
+pedidos-1  | [pedidos] intento 2 de Reservar : DEADLINE_EXCEEDED; reintento en 251 ms
+pedidos-1  | [pedidos] clave=roldan-docker-001 DEADLINE_EXCEEDED: Deadline exceeded after 1.000s,name resolution: 0.001s,remote_addr=172.18.0.2:50051
+
+===== .proto y variables dentro de las imagenes =====
+inventario:
+-rwxr-xr-x    1 root     root           495 Dec  4 19:00 /app/proto/inventario.proto
+50051
+pedidos:
+-rwxr-xr-x    1 root     root           495 Dec  4 19:00 /app/proto/inventario.proto
+inventario:50051
+1000

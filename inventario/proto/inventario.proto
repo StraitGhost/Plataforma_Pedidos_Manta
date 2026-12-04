@@ -10,12 +10,14 @@ service Inventario {
 message SolicitudReserva {
     string sku = 1;
     int32 cantidad = 2;
+    string clave = 3;
 }
 
 message Reserva {
     string sku = 1;
     int32 reservado = 2;
     int32 restante = 3;
+    string clave = 4;
 }
 
 message SolicitudStock {

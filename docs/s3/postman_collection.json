@@ -1,0 +1,179 @@
+{
+  "info": {
+    "_postman_id": "8f5e2f2e-0e4f-4b8b-9f7a-3d8e4c1b7a10",
+    "name": "S3 - Idempotencia Pedidos / Inventario",
+    "description": "Secuencia 4.1 - 4.7. Reinicia ambos servicios antes de empezar. El SKU debe tener 25 unidades. Para 4.6 abre dos pestañas y envía los dos requests casi al mismo tiempo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:3000" },
+    { "key": "inventario_url", "value": "http://localhost:3001" },
+    { "key": "sku", "value": "ROLDAN-USB" },
+    { "key": "clave1", "value": "roldan-001" },
+    { "key": "clave2", "value": "roldan-002" }
+  ],
+  "item": [
+    {
+      "name": "4.1 lentas=3 y pedido de 5 (504)",
+      "item": [
+        {
+          "name": "Caos: lentas=3",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{inventario_url}}/caos?lentas=3", "host": ["{{inventario_url}}"], "path": ["caos"], "query": [{ "key": "lentas", "value": "3" }] }
+          },
+          "response": []
+        },
+        {
+          "name": "Pedido 5 con clave1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{clave1}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 5\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4.2 misma clave con cantidad 7 (422 - decide Inventario)",
+      "item": [
+        {
+          "name": "Pedido 7 con clave1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{clave1}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 7\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4.3 misma clave con cantidad original 5 (201)",
+      "item": [
+        {
+          "name": "Pedido 5 con clave1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{clave1}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 5\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4.4 otra vez lo mismo (201 + Idempotent-Replayed)",
+      "item": [
+        {
+          "name": "Pedido 5 con clave1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{clave1}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 5\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4.5 misma clave con cantidad 7 (422 - decide Pedidos)",
+      "item": [
+        {
+          "name": "Pedido 7 con clave1",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{clave1}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 7\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4.6 doble clic: lentas=1 y dos envíos de cantidad 1",
+      "item": [
+        {
+          "name": "Caos: lentas=1",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": { "raw": "{{inventario_url}}/caos?lentas=1", "host": ["{{inventario_url}}"], "path": ["caos"], "query": [{ "key": "lentas", "value": "1" }] }
+          },
+          "response": []
+        },
+        {
+          "name": "Primer envío clave2 (pestaña A)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{clave2}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 1\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Segundo envío clave2 (pestaña B, inmediato)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Idempotency-Key", "value": "{{clave2}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"cantidad\": 1\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4.7 Hoja de cuadre",
+      "item": [
+        {
+          "name": "Stock del SKU",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{inventario_url}}/stock/{{sku}}", "host": ["{{inventario_url}}"], "path": ["stock", "{{sku}}"] }
+          },
+          "response": []
+        },
+        {
+          "name": "Pedidos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/pedidos", "host": ["{{base_url}}"], "path": ["pedidos"] }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
